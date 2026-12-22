@@ -1,0 +1,21 @@
+# Copyright 2026 Takumi Yashiro
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: test
+
+"on":
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: jazzy
+      - uses: ros-tooling/action-ros-ci@v0.3
+        with:
+          package-name: drone_gnss_guard
+          target-ros2-distro: jazzy
