@@ -6,7 +6,7 @@ import math
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import NavSatFix
-from std_msgs.msg import Float64
+from std_msgs.msg import Float64, Bool, String
 
 from drone_gnss_guard.geo import bearing_deg, haversine_m
 
@@ -15,10 +15,20 @@ class GnssGuard(Node):
     def __init__(self):
         super().__init__('gnss_guard')
         self.home = None
+        self.home_altitude = None
+        self.inside_geofence = True
+        self.last_status = None
+        self.declare_parameter('max_distance_m', 100.0)
+        self.declare_parameter('max_relative_altitude_m', 50.0)
+        self.declare_parameter('warning_ratio', 0.8)
+        self.declare_parameter('hysteresis', 5.0)
         self.distance_pub = self.create_publisher(
             Float64, '~/distance_from_home', 10)
         self.bearing_pub = self.create_publisher(
             Float64, '~/bearing_to_home', 10)
+        self.status_pub = self.create_publisher(String, '~/status', 10)
+        self.inside_pub = self.create_publisher(
+            Bool, '~/inside_geofence', 10)
         self.create_subscription(NavSatFix, 'fix', self.fix_callback, 10)
         self.get_logger().info('GNSSの位置情報を待っています')
 
@@ -38,6 +48,7 @@ class GnssGuard(Node):
 
         if self.home is None:
             self.home = (msg.latitude, msg.longitude)
+            self.home_altitude = msg.altitude
             self.get_logger().info(
                 f'ホームを設定しました: {msg.latitude}, {msg.longitude}')
 
@@ -50,6 +61,36 @@ class GnssGuard(Node):
         self.distance_pub.publish(Float64(data=distance))
         self.bearing_pub.publish(Float64(data=bearing))
 
+        max_distance = self.get_parameter('max_distance_m').value
+        max_altitude = self.get_parameter('max_relative_altitude_m').value
+        warning_ratio = self.get_parameter('warning_ratio').value
+        hysteresis = self.get_parameter('hysteresis').value
+
+        if distance >= max_distance:
+            self.inside_geofence = False
+        elif distance <= max_distance - hysteresis:
+            self.inside_geofence = True
+
+        relative_altitude = None
+        if math.isfinite(msg.altitude) and math.isfinite(self.home_altitude):
+            relative_altitude = msg.altitude - self.home_altitude
+
+        warning = distance >= max_distance * warning_ratio 
+        if relative_altitude is not None:
+            warning = warning or(
+                relative_altitude >= max_altitude * warning_ratio)
+        status = 'WARNING' if warning else 'OK'
+
+        self.status_pub.publish(String(data=status))
+        self.inside_pub.publish(Bool(data=self.inside_geofence))
+
+        if status != self.last_status:
+            if status == 'WARNING':
+                self.get_logger().warning(
+                    f'警告: ホームからの距離が{distance:.1f}m離れています')
+        else:
+            self.get_logger().info('通常の範囲に戻りました')
+        self.last_status = status
 
 def main(args=None):
     rclpy.init(args=args)
