@@ -27,7 +27,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            # The gnss_guard node is added in the next step.
+            'gnss_guard = drone_gnss_guard.gnss_guard:main',
         ],
     },
 )
