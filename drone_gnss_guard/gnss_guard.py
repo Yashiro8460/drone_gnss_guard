@@ -101,7 +101,7 @@ class GnssGuard(Node):
                     f'警告: ホームからの距離が{distance:.1f}m離れています')
             else:
                 self.get_logger().info('通常の範囲に戻りました')
-                self.last_status = status
+            self.last_status = status
 
     def set_home_callback(self, request, response):
         if self.last_position is None:
