@@ -7,6 +7,7 @@
 
 ## 動作確認環境
 
+- Ubuntu 24.04
 - ROS 2 Jazzy
 - 追加で必要なROS以外のソフト：なし
 
@@ -14,10 +15,10 @@
 ## ビルドと実行
 
 ```bash
-cd ~/ros2_ws
-colcon build --packages-select drone_gnss_guard
-source install/setup.bash
-ros2 run drone_gnss_guard gnss_guard
+$ cd ~/ros2_ws
+$ colcon build --packages-select drone_gnss_guard
+$ source install/setup.bash
+$ ros2 run drone_gnss_guard gnss_guard
 ```
 
 
@@ -74,9 +75,9 @@ ros2 run drone_gnss_guard gnss_guard
 ## テスト
 
 ```bash
-cd ~/ros2_ws
-colcon test --packages-select drone_gnss_guard
-colcon test-result --verbose
+$ cd ~/ros2_ws
+$ colcon test --packages-select drone_gnss_guard
+$ colcon test-result --verbose
 ```
 
 ## ライセンス
